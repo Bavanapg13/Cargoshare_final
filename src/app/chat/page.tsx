@@ -37,10 +37,29 @@ const MOCK_THREADS = [
 
 function ChatContent() {
   const searchParams = useSearchParams();
-  const initialThreadId = searchParams.get('thread') || MOCK_THREADS[0].id;
+  const bookingRefParam = searchParams.get('bookingRef');
+  const containerRefParam = searchParams.get('containerRef');
   
+  // If we have URL parameters that don't match our mocks, inject a new dynamic thread
+  const dynamicThreads = [...MOCK_THREADS];
+  if (bookingRefParam && !dynamicThreads.find(t => t.bookingRef === bookingRefParam)) {
+    dynamicThreads.unshift({
+      id: 'dynamic-1',
+      bookingRef: bookingRefParam,
+      containerRef: containerRefParam || 'Unknown Container',
+      partnerName: 'Platform User',
+      route: 'Route details loading...',
+      mode: 'ship',
+      departure: new Date().toISOString(),
+      availableCbm: 'TBD',
+      unread: 0,
+      lastMessage: 'New inquiry started.'
+    });
+  }
+
+  const initialThreadId = searchParams.get('thread') || dynamicThreads[0].id;
   const [activeThreadId, setActiveThreadId] = useState(initialThreadId);
-  const activeThread = MOCK_THREADS.find(t => t.id === activeThreadId) || MOCK_THREADS[0];
+  const activeThread = dynamicThreads.find(t => t.id === activeThreadId) || dynamicThreads[0];
 
   const [messages, setMessages] = useState([
     { id: 1, text: 'Hello, I saw your listing for space from Mumbai to London.', sender: 'them', time: '10:00 AM', attachment: null },
@@ -51,13 +70,18 @@ function ChatContent() {
   const [newMessage, setNewMessage] = useState('');
   const [hasNewAttachment, setHasNewAttachment] = useState(false);
 
+  // XSS Sanitization Mock
+  const sanitizeText = (text: string) => {
+    return text.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '[Removed Script]');
+  };
+
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMessage.trim() && !hasNewAttachment) return;
     
     setMessages([...messages, {
       id: Date.now(),
-      text: newMessage || 'Attached document',
+      text: sanitizeText(newMessage) || 'Attached document',
       sender: 'me',
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       attachment: hasNewAttachment ? { name: 'Customs_Declaration.pdf', size: '2.4 MB' } : null

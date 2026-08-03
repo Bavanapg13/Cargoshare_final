@@ -86,6 +86,26 @@ export default function LspDashboardPage() {
             <Clock className="w-4 h-4 mr-2" />
             Status: Pending Physical Inspection
           </div>
+
+          <div className="pt-6 border-t border-border mt-2">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold mb-3">Developer Tools</p>
+            <Button 
+              variant="outline" 
+              className="border-dashed border-primary/50 text-primary hover:bg-primary/5"
+              onClick={async () => {
+                // In a real app, this would be an admin-only endpoint
+                // For this prototype, we'll update the mock user state and reload
+                try {
+                  await fetch(`/api/auth/approve?id=${user.id}`, { method: 'POST' });
+                  window.location.reload();
+                } catch (e) {
+                  console.error(e);
+                }
+              }}
+            >
+              Simulate Passed Admin Inspection & Data Verification
+            </Button>
+          </div>
         </Card>
       </div>
     );
@@ -214,7 +234,7 @@ export default function LspDashboardPage() {
                             Update Status
                           </Button>
                           <Button variant="secondary" size="sm" asChild>
-                            <Link href={`/chat?user=${booking.traderId}`}>Chat</Link>
+                            <Link href={`/chat?bookingRef=BKG-${booking.id.toUpperCase()}&containerRef=CS-CTN-MOCK`}>Chat</Link>
                           </Button>
                         </div>
                       </td>

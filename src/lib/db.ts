@@ -4,6 +4,7 @@ class Database {
   users: User[] = [...mockUsers];
   listings: ContainerListing[] = [...mockListings];
   bookings: Booking[] = [...mockBookings];
+  idempotencyCache: Map<string, any> = new Map();
 }
 
 // Global instance to persist across API route calls in development

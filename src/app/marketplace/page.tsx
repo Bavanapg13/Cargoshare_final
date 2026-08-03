@@ -64,7 +64,7 @@ export default function MarketplacePage() {
     setIsCheckoutOpen(true);
   };
 
-  const handleCheckoutSuccess = async (weight: number, volume: number, price: number) => {
+  const handleCheckoutSuccess = async (weight: number, volume: number, price: number, idempotencyKey: string) => {
     if (!selectedListing || !user) return;
     
     try {
@@ -76,7 +76,8 @@ export default function MarketplacePage() {
           traderId: user.id,
           weight,
           volume,
-          totalPrice: price
+          totalPrice: price,
+          idempotencyKey
         }),
       });
 
@@ -89,11 +90,20 @@ export default function MarketplacePage() {
             ? { ...l, availableWeight: l.availableWeight - weight, availableVolume: l.availableVolume - volume } 
             : l
         ));
+      } else if (res.status === 409) {
+        const errorData = await res.json();
+        alert(errorData.error || 'The requested container space was filled by another transaction. Please refresh.');
+        setIsCheckoutOpen(false);
+        // Reload to sync latest capacity state
+        window.location.reload();
       } else {
-        alert('Booking failed to save on server');
+        const errorData = await res.json();
+        alert(errorData.error || 'Booking failed to save on server');
+        setIsCheckoutOpen(false);
       }
     } catch (error) {
       console.error(error);
+      alert('Network error during checkout. Please try again.');
     }
   };
 

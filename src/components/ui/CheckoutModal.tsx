@@ -9,7 +9,7 @@ interface CheckoutModalProps {
   listing: ContainerListing;
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (weight: number, volume: number, price: number) => void;
+  onSuccess: (weight: number, volume: number, price: number, idempotencyKey: string) => void;
 }
 
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({ listing, isOpen, onClose, onSuccess }) => {
@@ -49,6 +49,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ listing, isOpen, o
     return `${m}:${s.toString().padStart(2, '0')}`;
   };
 
+  const [idempotencyKey, setIdempotencyKey] = useState<string>('');
+
+  useEffect(() => {
+    // Generate UUIDv4 on mount for idempotency
+    setIdempotencyKey(crypto.randomUUID());
+  }, []);
+
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
     if (weight > listing.availableWeight) {
@@ -57,11 +64,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ listing, isOpen, o
     }
 
     setIsSubmitting(true);
-    // Simulate payment processing
-    setTimeout(() => {
-      setIsSubmitting(false);
-      onSuccess(weight, Number(volume), totalPrice);
-    }, 1500);
+    // Passing control to parent to handle API request and errors
+    onSuccess(weight, Number(volume), totalPrice, idempotencyKey);
   };
 
   return (

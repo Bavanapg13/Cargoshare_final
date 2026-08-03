@@ -23,3 +23,9 @@ export const CardContent = ({ className = '', children, ...props }: React.HTMLAt
     {children}
   </div>
 );
+
+export const CardFooter = ({ className = '', children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`flex items-center p-6 pt-0 ${className}`} {...props}>
+    {children}
+  </div>
+);
