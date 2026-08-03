@@ -6,8 +6,10 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { ContainerListing } from '@/lib/data';
-import Link from 'next/link';
 import { useAuth } from '@/lib/store';
+import { CheckoutModal } from '@/components/ui/CheckoutModal';
+import { Search, Ship, Plane, Truck, Train, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
 
 export default function MarketplacePage() {
   const [listings, setListings] = useState<ContainerListing[]>([]);
@@ -15,8 +17,15 @@ export default function MarketplacePage() {
   const { user } = useAuth();
   
   // Filters state
-  const [searchTerm, setSearchTerm] = useState('');
+  const [originFilter, setOriginFilter] = useState('');
+  const [destinationFilter, setDestinationFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
   const [modeFilter, setModeFilter] = useState('');
+
+  // Checkout Modal State
+  const [selectedListing, setSelectedListing] = useState<ContainerListing | null>(null);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [bookingSuccess, setBookingSuccess] = useState(false);
 
   useEffect(() => {
     fetch('/api/listings')
@@ -28,135 +37,255 @@ export default function MarketplacePage() {
   }, []);
 
   const filteredListings = listings.filter(l => {
-    const matchesSearch = l.origin.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          l.destination.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesOrigin = l.origin.toLowerCase().includes(originFilter.toLowerCase());
+    const matchesDestination = l.destination.toLowerCase().includes(destinationFilter.toLowerCase());
+    const matchesDate = dateFilter ? l.departureDate >= dateFilter : true;
     const matchesMode = modeFilter ? l.mode === modeFilter : true;
-    return matchesSearch && matchesMode;
+    return matchesOrigin && matchesDestination && matchesDate && matchesMode;
   });
 
-  if (loading) return <div className="p-12 text-center">Loading marketplace...</div>;
+  const getModeIcon = (mode: string) => {
+    switch (mode) {
+      case 'ship': return <Ship className="w-6 h-6" />;
+      case 'air': return <Plane className="w-6 h-6" />;
+      case 'road': return <Truck className="w-6 h-6" />;
+      case 'rail': return <Train className="w-6 h-6" />;
+      default: return <Truck className="w-6 h-6" />;
+    }
+  };
+
+  const handleBookSpace = (listing: ContainerListing) => {
+    if (!user || user.role !== 'trader') {
+      // Redirect to login or show alert
+      alert("Please login as a Trader to book space.");
+      return;
+    }
+    setSelectedListing(listing);
+    setIsCheckoutOpen(true);
+  };
+
+  const handleCheckoutSuccess = async (weight: number, volume: number, price: number) => {
+    if (!selectedListing || !user) return;
+    
+    try {
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          listingId: selectedListing.id,
+          traderId: user.id,
+          weight,
+          volume,
+          totalPrice: price
+        }),
+      });
+
+      if (res.ok) {
+        setIsCheckoutOpen(false);
+        setBookingSuccess(true);
+        // Remove booked amount from local state for immediate feedback
+        setListings(listings.map(l => 
+          l.id === selectedListing.id 
+            ? { ...l, availableWeight: l.availableWeight - weight, availableVolume: l.availableVolume - volume } 
+            : l
+        ));
+      } else {
+        alert('Booking failed to save on server');
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  if (loading) return <div className="p-12 text-center flex flex-col items-center justify-center h-full"><div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mb-4"></div> Loading marketplace...</div>;
+
+  if (bookingSuccess) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-4 bg-muted/20">
+        <Card className="w-full max-w-md text-center p-8 shadow-xl animate-in fade-in zoom-in-95">
+          <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 text-4xl">✓</div>
+          <h2 className="text-2xl font-bold mb-2">Booking Confirmed!</h2>
+          <p className="text-muted-foreground mb-6">
+            Your space has been successfully booked. An invoice has been generated.
+          </p>
+          <div className="flex space-x-4">
+            <Link href="/trader/dashboard" className="flex-1">
+              <Button fullWidth>Go to Dashboard</Button>
+            </Link>
+            <Button variant="outline" className="flex-1" onClick={() => setBookingSuccess(false)}>Book More</Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row h-full overflow-hidden bg-muted/10">
-      {/* Filters Sidebar */}
-      <div className="w-full md:w-72 bg-card border-r border-border p-6 overflow-y-auto hidden md:block shrink-0">
-        <h2 className="text-lg font-bold mb-6">Filters</h2>
-        
-        <div className="space-y-6">
-          <div>
-            <label className="text-sm font-medium mb-2 block">Location</label>
-            <Input 
-              placeholder="Origin or Destination" 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+    <div className="flex-1 flex flex-col h-full bg-muted/10 overflow-y-auto">
+      {selectedListing && (
+        <CheckoutModal 
+          isOpen={isCheckoutOpen} 
+          listing={selectedListing} 
+          onClose={() => setIsCheckoutOpen(false)} 
+          onSuccess={handleCheckoutSuccess} 
+        />
+      )}
+
+      {/* Top Search Filter Bar */}
+      <div className="bg-card border-b border-border p-4 md:px-8 shadow-sm z-10 sticky top-0">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-4 items-end">
+          <div className="flex-1 w-full relative">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Origin Hub</label>
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input 
+                placeholder="City or Port" 
+                className="w-full h-10 pl-9 pr-3 rounded-md border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                value={originFilter}
+                onChange={(e) => setOriginFilter(e.target.value)}
+              />
+            </div>
           </div>
           
-          <div>
-            <label className="text-sm font-medium mb-2 block">Transport Mode</label>
+          <div className="flex-1 w-full relative">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Destination Port</label>
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input 
+                placeholder="City or Port" 
+                className="w-full h-10 pl-9 pr-3 rounded-md border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                value={destinationFilter}
+                onChange={(e) => setDestinationFilter(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="flex-1 w-full">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Shipping Window</label>
+            <input 
+              type="date"
+              className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+            />
+          </div>
+
+          <div className="flex-1 w-full">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Transport Mode</label>
             <select 
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               value={modeFilter}
               onChange={(e) => setModeFilter(e.target.value)}
             >
               <option value="">All Modes</option>
-              <option value="ship">Ocean Freight (Ship)</option>
-              <option value="air">Air Freight</option>
-              <option value="road">Road Freight</option>
-              <option value="rail">Rail Freight</option>
+              <option value="ship">Sea</option>
+              <option value="air">Air</option>
+              <option value="road">Road</option>
+              <option value="rail">Rail</option>
             </select>
           </div>
-          
-          <div>
-            <label className="text-sm font-medium mb-2 block">Departure Date</label>
-            <Input type="date" />
-          </div>
 
-          <Button variant="outline" fullWidth onClick={() => { setSearchTerm(''); setModeFilter(''); }}>
-            Reset Filters
+          <Button variant="outline" className="h-10 px-6 shrink-0" onClick={() => { setOriginFilter(''); setDestinationFilter(''); setDateFilter(''); setModeFilter(''); }}>
+            Reset
           </Button>
         </div>
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-y-auto p-4 md:p-6">
-        <div className="mb-6 flex justify-between items-end">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">Available Container Space</h1>
-            <p className="text-muted-foreground mt-1">Found {filteredListings.length} results</p>
-          </div>
-          {/* Mobile filter toggle would go here */}
+      <div className="max-w-7xl mx-auto w-full p-4 md:p-8">
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold tracking-tight">Available Container Space</h1>
+          <p className="text-muted-foreground mt-1">Showing {filteredListings.length} matching routes</p>
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          {filteredListings.map(listing => (
-            <Card key={listing.id} className="hover:shadow-md transition-shadow hover:border-primary/50 group overflow-hidden">
-              <div className="flex flex-col sm:flex-row h-full">
-                <div className="sm:w-1/3 bg-muted/50 p-6 flex flex-col justify-center items-center border-b sm:border-b-0 sm:border-r border-border text-center">
-                  <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-3xl mb-3">
-                    {listing.mode === 'ship' ? '🚢' : listing.mode === 'air' ? '✈️' : listing.mode === 'road' ? '🚛' : '🚂'}
-                  </div>
-                  <div className="font-bold text-lg capitalize">{listing.mode}</div>
-                  <div className="text-sm text-muted-foreground mt-1">{listing.containerType}</div>
-                  <Badge variant={listing.status === 'Available' ? 'success' : 'warning'} className="mt-4">
-                    {listing.status}
-                  </Badge>
-                </div>
-                
-                <div className="flex-1 p-6 flex flex-col">
-                  <div className="flex justify-between items-start mb-4">
-                    <div>
-                      <div className="text-xs text-muted-foreground uppercase font-semibold mb-1">Route</div>
-                      <div className="font-medium text-lg leading-tight">{listing.origin}</div>
-                      <div className="text-muted-foreground text-sm my-1">↓</div>
-                      <div className="font-medium text-lg leading-tight">{listing.destination}</div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {filteredListings.map(listing => {
+            const cbmPercentage = Math.round(((listing.totalVolume - listing.availableVolume) / listing.totalVolume) * 100);
+            
+            return (
+              <Card key={listing.id} className="hover:shadow-lg transition-all hover:border-primary/50 group overflow-hidden bg-card flex flex-col h-full">
+                <CardContent className="p-0 flex flex-col h-full">
+                  {/* Top Header */}
+                  <div className="p-5 border-b border-border bg-muted/20 flex justify-between items-center">
+                    <div className="flex items-center space-x-3">
+                      <div className="bg-primary/10 text-primary p-2 rounded-lg">
+                        {getModeIcon(listing.mode)}
+                      </div>
+                      <div>
+                        <div className="font-bold text-lg flex items-center">
+                          {listing.lspName}
+                          {listing.lspVerified && <ShieldCheck className="w-4 h-4 text-green-500 ml-1.5" title="Verified Provider" />}
+                        </div>
+                        <div className="text-sm text-muted-foreground">{listing.containerType} ({listing.containerSize})</div>
+                      </div>
                     </div>
-                    <div className="text-right">
+                    <Badge variant={listing.status === 'Available' ? 'success' : 'warning'}>
+                      {listing.status}
+                    </Badge>
+                  </div>
+
+                  {/* Route & Details */}
+                  <div className="p-5 flex-1">
+                    <div className="flex justify-between items-center mb-6">
+                      <div className="flex-1">
+                        <div className="text-xs text-muted-foreground uppercase font-semibold mb-1">Origin</div>
+                        <div className="font-medium text-lg leading-tight">{listing.origin}</div>
+                      </div>
+                      <div className="px-4 text-muted-foreground">→</div>
+                      <div className="flex-1 text-right">
+                        <div className="text-xs text-muted-foreground uppercase font-semibold mb-1">Destination</div>
+                        <div className="font-medium text-lg leading-tight">{listing.destination}</div>
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4 text-sm mb-6 bg-muted/10 rounded-lg p-4">
+                      <div>
+                        <span className="text-muted-foreground block text-xs uppercase">Departure</span>
+                        <span className="font-medium">{new Date(listing.departureDate).toLocaleDateString()}</span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground block text-xs uppercase">Transit Time</span>
+                        <span className="font-medium">{listing.estimatedTransitTime}</span>
+                      </div>
+                    </div>
+
+                    {/* Capacity Progress Bar */}
+                    <div className="mb-2">
+                      <div className="flex justify-between text-sm mb-1.5">
+                        <span className="font-medium">Remaining Capacity</span>
+                        <span className="text-muted-foreground">{listing.availableVolume.toFixed(1)} CBM / {listing.totalVolume.toFixed(1)} CBM Available</span>
+                      </div>
+                      <div className="w-full bg-muted rounded-full h-2.5 overflow-hidden">
+                        <div 
+                          className={`h-2.5 rounded-full ${cbmPercentage > 85 ? 'bg-red-500' : cbmPercentage > 60 ? 'bg-warning' : 'bg-green-500'}`} 
+                          style={{ width: `${cbmPercentage}%` }}
+                        ></div>
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1.5 text-right">
+                        {cbmPercentage}% Filled
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Bottom Action Bar */}
+                  <div className="p-5 pt-0 mt-auto flex items-center justify-between border-t border-border bg-muted/10 rounded-b-xl">
+                    <div className="py-4">
                       <div className="text-2xl font-bold text-primary">${listing.pricePerKg}</div>
-                      <div className="text-xs text-muted-foreground">per kg</div>
+                      <div className="text-xs text-muted-foreground uppercase tracking-wider">per kg</div>
                     </div>
+                    <Button size="lg" className="px-8 shadow-md" onClick={() => handleBookSpace(listing)}>
+                      Book Space
+                    </Button>
                   </div>
-                  
-                  <div className="grid grid-cols-2 gap-4 text-sm mt-2 mb-6">
-                    <div>
-                      <span className="text-muted-foreground block">Departure</span>
-                      <span className="font-medium">{new Date(listing.departureDate).toLocaleDateString()}</span>
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground block">Transit Time</span>
-                      <span className="font-medium">{listing.estimatedTransitTime}</span>
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground block">Available Weight</span>
-                      <span className="font-medium">{listing.availableWeight} kg</span>
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground block">Provider</span>
-                      <span className="font-medium flex items-center">
-                        {listing.lspName} 
-                        {listing.lspVerified && <span className="text-blue-500 ml-1" title="Verified">✓</span>}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  <div className="mt-auto pt-4 flex space-x-3 border-t border-border">
-                    <Link href={`/marketplace/${listing.id}`} className="flex-1">
-                      <Button fullWidth className="group-hover:bg-primary/90">View Details</Button>
-                    </Link>
-                    {user?.role === 'trader' && (
-                      <Link href={`/chat?user=${listing.lspId}`}>
-                        <Button variant="outline" className="px-4 text-xl">💬</Button>
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            );
+          })}
+          
           {filteredListings.length === 0 && (
-            <div className="col-span-full py-12 text-center text-muted-foreground bg-card border border-border rounded-xl">
-              <span className="text-4xl mb-4 block">🔍</span>
-              No container space matches your current filters.
+            <div className="col-span-full py-16 text-center text-muted-foreground bg-card border border-border rounded-xl">
+              <Search className="w-12 h-12 mx-auto mb-4 opacity-20" />
+              <h3 className="text-xl font-semibold text-foreground mb-2">No matching space found</h3>
+              <p>Try adjusting your filters or checking back later.</p>
             </div>
           )}
         </div>

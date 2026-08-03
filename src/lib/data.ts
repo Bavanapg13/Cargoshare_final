@@ -28,7 +28,9 @@ export type ContainerListing = {
   containerType: string;
   containerSize: string;
   availableVolume: number; // cubic meters
+  totalVolume: number;
   availableWeight: number; // kg
+  totalWeight: number;
   pricePerKg: number;
   estimatedTransitTime: string;
   status: 'Available' | 'Almost Full' | 'Booked Out' | 'In Transit';
@@ -77,7 +79,9 @@ export const mockListings: ContainerListing[] = [
     containerType: 'Refrigerated',
     containerSize: '40ft High Cube',
     availableVolume: 15.5,
+    totalVolume: 67.0,
     availableWeight: 5000,
+    totalWeight: 28000,
     pricePerKg: 2.5,
     estimatedTransitTime: '22 Days',
     status: 'Available'
@@ -94,7 +98,9 @@ export const mockListings: ContainerListing[] = [
     containerType: 'Standard Pallet',
     containerSize: 'LD3 Container',
     availableVolume: 3.2,
+    totalVolume: 4.5,
     availableWeight: 800,
+    totalWeight: 1588,
     pricePerKg: 15.0,
     estimatedTransitTime: '14 Hours',
     status: 'Almost Full'
