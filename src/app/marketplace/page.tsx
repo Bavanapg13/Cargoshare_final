@@ -223,7 +223,7 @@ export default function MarketplacePage() {
                       <div>
                         <div className="font-bold text-lg flex items-center">
                           {listing.lspName}
-                          {listing.lspVerified && <ShieldCheck className="w-4 h-4 text-green-500 ml-1.5" title="Verified Provider" />}
+                          {listing.lspVerified && <span title="Verified Provider"><ShieldCheck className="w-4 h-4 text-green-500 ml-1.5" /></span>}
                         </div>
                         <div className="text-sm text-muted-foreground">{listing.containerType} ({listing.containerSize})</div>
                       </div>

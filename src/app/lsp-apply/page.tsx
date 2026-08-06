@@ -93,7 +93,9 @@ export default function LspApplyPage() {
           <div className="flex justify-center mt-6">
             <div className="flex items-center space-x-4 text-sm font-medium">
               <div className={`flex items-center ${step >= 1 ? 'text-primary' : 'text-muted-foreground'}`}>
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-2 border-2 ${step >= 1 ? 'border-primary bg-primary/10' : 'border-muted-foreground'}`}>1</div>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-2 border-2 ${step > 1 ? 'border-primary bg-primary text-primary-foreground' : step === 1 ? 'border-primary bg-primary/10' : 'border-muted-foreground'}`}>
+                  {step > 1 ? <CheckCircle2 className="w-4 h-4" /> : '1'}
+                </div>
                 Corporate Details
               </div>
               <div className="w-12 h-px bg-border"></div>
@@ -142,14 +144,6 @@ export default function LspApplyPage() {
                     ))}
                   </div>
                 </div>
-
-                <div className="md:col-span-2 pt-4 border-t border-border mt-2">
-                  <h3 className="text-sm font-semibold mb-4 text-foreground">Admin Account Setup</h3>
-                </div>
-                <Input label="Contact Name" name="name" value={formData.name} onChange={handleChange} required />
-                <Input label="Phone Number" name="phone" value={formData.phone} onChange={handleChange} required />
-                <Input label="Email Address" type="email" name="email" value={formData.email} onChange={handleChange} required />
-                <Input label="Password" type="password" name="password" value={formData.password} onChange={handleChange} required />
               </div>
             </div>
           )}
@@ -158,30 +152,25 @@ export default function LspApplyPage() {
             <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
               <div>
                 <h3 className="text-lg font-semibold mb-2">Compliance Documents</h3>
-                <p className="text-muted-foreground text-sm mb-6">
-                  Please upload your Carrier Liability Insurance and Operating Licenses. 
-                  These are required for the initial automated quality check.
-                </p>
                 
                 {/* Drag and drop target */}
                 <div 
                   className="border-2 border-dashed border-primary/30 rounded-2xl bg-primary/5 p-10 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-primary/10 transition-colors"
                   onClick={() => {
-                    if (files.length < 2) {
-                      setFiles([...files, { name: files.length === 0 ? 'Carrier_Liability_Insurance.pdf' : 'Operating_License.pdf', size: 2.4 }]);
+                    if (files.length < 1) {
+                      setFiles([...files, { name: 'Carrier_Liability_Insurance.pdf', size: 2.4 }]);
                     }
                   }}
                 >
                   <div className="w-16 h-16 bg-background rounded-full shadow-sm flex items-center justify-center mb-4 text-primary">
                     <UploadCloud className="w-8 h-8" />
                   </div>
-                  <p className="font-semibold text-lg mb-1">Click or drag documents here</p>
-                  <p className="text-sm text-muted-foreground">Supports PDF, JPG, PNG (Max 10MB)</p>
+                  <p className="font-semibold text-lg mb-1">Click to select or drop Carrier Liability Insurance Certificate (PDF format max 10MB)</p>
                 </div>
 
                 {/* Uploaded files list */}
                 {files.length > 0 && (
-                  <div className="mt-6 space-y-3">
+                  <div className="mt-6 space-y-3 mb-8">
                     <h4 className="text-sm font-semibold text-foreground">Uploaded Documents</h4>
                     {files.map((file, i) => (
                       <div key={i} className="flex items-center justify-between p-3 rounded-lg border border-border bg-background shadow-sm">
@@ -198,6 +187,16 @@ export default function LspApplyPage() {
                   </div>
                 )}
               </div>
+              
+              <div className="pt-6 border-t border-border mt-6">
+                <h3 className="text-lg font-semibold mb-6">Admin Account Setup</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <Input label="Contact Name" name="name" value={formData.name} onChange={handleChange} required />
+                  <Input label="Phone Number" name="phone" value={formData.phone} onChange={handleChange} required />
+                  <Input label="Email Address" type="email" name="email" value={formData.email} onChange={handleChange} required />
+                  <Input label="Password" type="password" name="password" value={formData.password} onChange={handleChange} required />
+                </div>
+              </div>
             </div>
           )}
         </CardContent>
@@ -205,14 +204,14 @@ export default function LspApplyPage() {
           {step === 1 ? (
             <>
               <Link href="/login">
-                <Button variant="outline">Cancel</Button>
+                <Button variant="outline" className="text-muted-foreground">Cancel</Button>
               </Link>
               <Button onClick={() => setStep(2)}>Next Step →</Button>
             </>
           ) : (
             <>
-              <Button variant="outline" onClick={() => setStep(1)}>← Back</Button>
-              <Button onClick={handleApply} disabled={isLoading || files.length === 0} className="px-8 shadow-md">
+              <Button variant="outline" className="text-muted-foreground" onClick={() => setStep(1)}>Back to Details</Button>
+              <Button onClick={handleApply} disabled={isLoading || files.length === 0} className="px-8 shadow-md bg-blue-600 hover:bg-blue-700 text-white">
                 {isLoading ? 'Submitting...' : 'Submit Application'}
               </Button>
             </>

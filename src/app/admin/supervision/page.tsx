@@ -186,7 +186,7 @@ export default function AdminSupervisionPage() {
                       <td className="px-6 py-4">
                         <div className="flex gap-1 flex-wrap">
                           {lsp.transportMode?.map(mode => (
-                            <Badge key={mode} variant="outline" className="capitalize text-xs">{mode}</Badge>
+                            <Badge key={mode} variant="default" className="capitalize text-xs">{mode}</Badge>
                           ))}
                         </div>
                       </td>

@@ -216,8 +216,8 @@ export default function LspDashboardPage() {
                       <td className="px-6 py-4">
                         <Badge variant={
                           booking.status === 'Completed' ? 'success' : 
-                          booking.status === 'Received at Hub' ? 'default' : 
-                          booking.status === 'Inspected' ? 'outline' : 'warning'
+                          booking.status === 'Paid' ? 'default' : 
+                          booking.status === 'Confirmed' ? 'info' : 'warning'
                         }>
                           {booking.status}
                         </Badge>
@@ -233,9 +233,11 @@ export default function LspDashboardPage() {
                             <CheckSquare className="w-4 h-4 mr-1.5" />
                             Update Status
                           </Button>
-                          <Button variant="secondary" size="sm" asChild>
-                            <Link href={`/chat?bookingRef=BKG-${booking.id.toUpperCase()}&containerRef=CS-CTN-MOCK`}>Chat</Link>
-                          </Button>
+                          <Link href={`/chat?bookingRef=BKG-${booking.id.toUpperCase()}&containerRef=CS-CTN-MOCK`}>
+                            <Button variant="secondary" size="sm">
+                              Chat
+                            </Button>
+                          </Link>
                         </div>
                       </td>
                     </tr>

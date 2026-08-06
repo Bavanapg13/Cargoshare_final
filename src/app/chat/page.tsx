@@ -210,7 +210,7 @@ function ChatContent() {
                 placeholder="Type your message..."
                 className="w-full rounded-full border border-border bg-background py-3 pl-5 pr-12 focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
               />
-              <Button type="submit" size="icon" className="absolute right-1.5 top-1.5 rounded-full w-9 h-9">
+              <Button type="submit" size="sm" className="absolute right-1.5 top-1.5 rounded-full w-9 h-9">
                 <Send className="w-4 h-4 ml-0.5" />
               </Button>
             </div>

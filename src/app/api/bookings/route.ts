@@ -62,7 +62,7 @@ export async function POST(request: Request) {
         listingId: listingId,
         traderId: traderId,
         lspId: listing.lspId,
-        status: 'Escrow Held', 
+        status: 'Paid', 
         weight: reqWeight,
         volume: reqVolume,
         totalPrice: parseFloat(totalPrice),
