@@ -15,18 +15,11 @@ export const Sidebar = () => {
     trader: [
       { name: 'Dashboard', href: '/trader/dashboard' },
       { name: 'Marketplace', href: '/marketplace' },
-      { name: 'My Bookings', href: '/trader/bookings' },
-      { name: 'Payments', href: '/trader/payments' },
       { name: 'Messages', href: '/chat' },
-      { name: 'Profile', href: '/trader/profile' },
     ],
     lsp: [
       { name: 'Dashboard', href: '/lsp/dashboard' },
-      { name: 'My Listings', href: '/lsp/listings' },
-      { name: 'Create Listing', href: '/lsp/create-listing' },
-      { name: 'Incoming Bookings', href: '/lsp/bookings' },
       { name: 'Messages', href: '/chat' },
-      { name: 'Profile', href: '/lsp/profile' },
     ],
     admin: [
       { name: 'Dashboard', href: '/admin/dashboard' },
