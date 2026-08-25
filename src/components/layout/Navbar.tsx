@@ -45,6 +45,9 @@ export const Navbar = () => {
               <Link href="/login">
                 <Button variant="ghost" size="sm">Log in</Button>
               </Link>
+              <Link href="/login">
+                <Button variant="outline" size="sm">Admin Login</Button>
+              </Link>
               <Link href="/signup">
                 <Button size="sm">Register Trader</Button>
               </Link>
